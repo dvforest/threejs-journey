@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import GUI from "lil-gui";
-import CANNON from "cannon";
+import CANNON, { Vec3 } from "cannon";
 
 /**
  * Debug
@@ -40,6 +40,21 @@ const environmentMapTexture = cubeTextureLoader.load([
 const world = new CANNON.World();
 world.gravity.set(0, -9.82, 0);
 
+// Materials
+const defaultMaterial = new CANNON.Material("default");
+
+const defaultContactMaterial = new CANNON.ContactMaterial(
+  defaultMaterial,
+  defaultMaterial,
+  {
+    friction: 0.1,
+    restitution: 0.7,
+  },
+);
+
+world.addContactMaterial(defaultContactMaterial);
+world.defaultContactMaterial = defaultContactMaterial;
+
 // Sphere
 const sphereShape = new CANNON.Sphere(0.5);
 const sphereBody = new CANNON.Body({
@@ -47,6 +62,7 @@ const sphereBody = new CANNON.Body({
   position: new CANNON.Vec3(0, 3, 0),
   shape: sphereShape,
 });
+sphereBody.applyLocalForce(new Vec3(150, 0, 0), new Vec3(0, 0, 0));
 
 world.addBody(sphereBody);
 
@@ -69,6 +85,7 @@ const sphere = new THREE.Mesh(
     color: "rgb(192, 192, 192)",
     envMap: environmentMapTexture,
     envMapIntensity: 0.5,
+    wireframe: true,
   }),
 );
 sphere.castShadow = true;
@@ -173,6 +190,7 @@ const tick = () => {
   // Update physics world
   world.step(1 / 60, deltaTime, 3);
   sphere.position.copy(sphereBody.position);
+  sphereBody.applyForce(new Vec3(-2, 0, 0), sphereBody.position);
 
   // Update controls
   controls.update();
