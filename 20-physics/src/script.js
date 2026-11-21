@@ -1,12 +1,73 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import GUI from "lil-gui";
-import CANNON, { Vec3 } from "cannon";
+import CANNON from "cannon";
+
+/**
+ * Utils
+ */
+
+const objectsToUpdate = [];
 
 /**
  * Debug
  */
 const gui = new GUI();
+const debugObject = {};
+
+debugObject.createSphere = () => {
+  const max = 1;
+  const min = 0.2;
+  const height = 4;
+  createSphere(Math.random() * (max - min) + min, {
+    x: (Math.random() - 0.5) * 2,
+    y: height,
+    z: (Math.random() - 0.5) * 2,
+  });
+};
+gui.add(debugObject, "createSphere");
+
+debugObject.createBox = () => {
+  const max = 1;
+  const min = 0.2;
+  const size = Math.random() * (max - min) + min;
+  const height = 5;
+  createBox(
+    // Size
+    size,
+    // Position
+    {
+      x: (Math.random() - 0.5) * 2,
+      y: height,
+      z: (Math.random() - 0.5) * 2,
+    },
+  );
+};
+gui.add(debugObject, "createBox");
+
+debugObject.reset = () => {
+  for (const object of objectsToUpdate) {
+    object.body.removeEventListener("collide", playHitSound);
+    world.removeBody(object.body);
+    scene.remove(object.mesh);
+  }
+};
+gui.add(debugObject, "reset");
+
+/**
+ * Sounds
+ */
+
+const hitSound = new Audio("/sounds/hit.mp3");
+
+const playHitSound = (collision) => {
+  const impact = collision.contact.getImpactVelocityAlongNormal();
+  if (impact > 1.5) {
+    hitSound.volume = Math.random();
+    hitSound.currentTime = 0;
+    hitSound.play();
+  }
+};
 
 /**
  * Base
@@ -39,6 +100,8 @@ const environmentMapTexture = cubeTextureLoader.load([
 // World
 const world = new CANNON.World();
 world.gravity.set(0, -9.82, 0);
+world.broadphase = new CANNON.SAPBroadphase(world);
+world.allowSleep = true;
 
 // Materials
 const defaultMaterial = new CANNON.Material("default");
@@ -55,17 +118,6 @@ const defaultContactMaterial = new CANNON.ContactMaterial(
 world.addContactMaterial(defaultContactMaterial);
 world.defaultContactMaterial = defaultContactMaterial;
 
-// Sphere
-const sphereShape = new CANNON.Sphere(0.5);
-const sphereBody = new CANNON.Body({
-  mass: 1,
-  position: new CANNON.Vec3(0, 3, 0),
-  shape: sphereShape,
-});
-sphereBody.applyLocalForce(new Vec3(150, 0, 0), new Vec3(0, 0, 0));
-
-world.addBody(sphereBody);
-
 // Floor
 const floorShape = new CANNON.Plane();
 const floorBody = new CANNON.Body();
@@ -75,22 +127,69 @@ floorBody.addShape(floorShape);
 world.addBody(floorBody);
 
 /**
- * Test sphere
+ * Sphere
  */
-const sphere = new THREE.Mesh(
-  new THREE.SphereGeometry(0.5, 32, 32),
-  new THREE.MeshStandardMaterial({
-    metalness: 0.3,
-    roughness: 0.4,
-    color: "rgb(192, 192, 192)",
-    envMap: environmentMapTexture,
-    envMapIntensity: 0.5,
-    wireframe: true,
-  }),
-);
-sphere.castShadow = true;
-sphere.position.y = 0.5;
-scene.add(sphere);
+
+const objectMaterial = new THREE.MeshStandardMaterial({
+  roughness: 0.3,
+  metalness: 0.1,
+  envMap: environmentMapTexture,
+});
+
+const sphereGeometry = new THREE.SphereGeometry(1, 20, 20);
+
+const createSphere = (radius, position) => {
+  const mesh = new THREE.Mesh(sphereGeometry, objectMaterial);
+  mesh.scale.setScalar(radius);
+  mesh.position.copy(position);
+  scene.add(mesh);
+
+  const shape = new CANNON.Sphere(radius);
+  const body = new CANNON.Body({
+    mass: 1,
+    shape,
+  });
+  body.position.copy(position);
+
+  // Events
+  body.addEventListener("collide", playHitSound);
+
+  world.addBody(body);
+
+  objectsToUpdate.push({
+    mesh,
+    body,
+  });
+};
+
+// Box
+
+const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
+
+const createBox = (size, position) => {
+  const mesh = new THREE.Mesh(boxGeometry, objectMaterial);
+  mesh.scale.setScalar(size);
+  mesh.position.copy(position);
+  scene.add(mesh);
+
+  const halfExtents = new CANNON.Vec3(size, size, size).scale(0.5);
+  const shape = new CANNON.Box(halfExtents);
+  const body = new CANNON.Body({
+    mass: 1,
+    shape,
+  });
+  body.position.copy(position);
+
+  // Events
+  body.addEventListener("collide", playHitSound);
+
+  world.addBody(body);
+
+  objectsToUpdate.push({
+    mesh,
+    body,
+  });
+};
 
 /**
  * Floor
@@ -185,12 +284,15 @@ let oldElapsedTime = 0;
 const tick = () => {
   const elapsedTime = clock.getElapsedTime();
   const deltaTime = elapsedTime - oldElapsedTime;
-  const oldElapsed = elapsedTime;
+  oldElapsedTime = elapsedTime;
 
   // Update physics world
   world.step(1 / 60, deltaTime, 3);
-  sphere.position.copy(sphereBody.position);
-  sphereBody.applyForce(new Vec3(-2, 0, 0), sphereBody.position);
+
+  for (const object of objectsToUpdate) {
+    object.mesh.position.copy(object.body.position);
+    object.mesh.quaternion.copy(object.body.quaternion);
+  }
 
   // Update controls
   controls.update();
