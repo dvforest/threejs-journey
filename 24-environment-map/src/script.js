@@ -74,7 +74,7 @@ gui
 //   (environmentMap) => {
 //     environmentMap.mapping = THREE.EquirectangularReflectionMapping;
 //     scene.background = environmentMap;
-//     // scene.environment = environmentMap;
+//     scene.environment = environmentMap;
 //   },
 // );
 
