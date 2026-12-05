@@ -4,12 +4,14 @@ import GUI from "lil-gui";
 import { GLTFLoader } from "three/examples/jsm/Addons.js";
 import { backgroundRotation } from "three/tsl";
 import { HDRLoader } from "three/examples/jsm/Addons.js";
+import { GroundedSkybox } from "three/examples/jsm/Addons.js";
 
 /**
  * Loaders
  */
 
 const gltfLoader = new GLTFLoader();
+const textureLoader = new THREE.TextureLoader();
 const cubeTextureloader = new THREE.CubeTextureLoader();
 const hdrLoader = new HDRLoader();
 
@@ -29,8 +31,10 @@ const scene = new THREE.Scene();
  * Environment Maps
  */
 
-scene.environmentIntensity = 4;
-scene.backgroundIntensity = 4;
+let skyBox = null;
+
+scene.environmentIntensity = 1;
+scene.backgroundIntensity = 1;
 scene.backgroundBlurriness = 0;
 
 gui.add(scene, "environmentIntensity").min(0).max(10).step(0.001);
@@ -44,8 +48,10 @@ gui
   .name("backgroundRotationY")
   .onChange(() => {
     scene.environmentRotation.copy(scene.backgroundRotation);
-    console.log("env rotation is" + scene.environmentRotation);
-    console.log("bg rotation is" + scene.backgroundRotation);
+    if (skyBox) {
+      skyBox.rotation.copy(scene.backgroundRotation);
+      scene.environmentRotation.copy(skyBox.rotation);
+    }
   });
 
 // LDR Environment Map
@@ -62,11 +68,55 @@ gui
 // scene.environment = environmentMap;
 // scene.background = environmentMap;
 
-const hdrMap = hdrLoader.load("/environmentMaps/0/2k.hdr", (environmentMap) => {
-  environmentMap.mapping = THREE.EquirectangularReflectionMapping;
-  scene.background = environmentMap;
-  scene.environment = environmentMap;
+//Blender Environment Map
+// const hdrMap = hdrLoader.load(
+//   "/environmentMaps/blender-2k.hdr",
+//   (environmentMap) => {
+//     environmentMap.mapping = THREE.EquirectangularReflectionMapping;
+//     scene.background = environmentMap;
+//     // scene.environment = environmentMap;
+//   },
+// );
+
+// Skybox
+// const hdrMap = hdrLoader.load(
+//   "/environmentMaps/quarry_03_2k.hdr",
+//   (environmentMap) => {
+//     environmentMap.mapping = THREE.EquirectangularReflectionMapping;
+//     scene.environment = environmentMap;
+//     skyBox = new GroundedSkybox(environmentMap, 15, 70);
+//     // skyBox.material.wireframe = true;
+//     skyBox.position.y = 15;
+//     scene.add(skyBox);
+//   },
+// );
+
+// Wood Cabin
+const environmentMap = textureLoader.load(
+  "/environmentMaps/blockadesLabsSkybox/interior_views_cozy_wood_cabin_with_cauldron_and_p.jpg",
+);
+environmentMap.mapping = THREE.EquirectangularReflectionMapping;
+environmentMap.colorSpace = THREE.SRGBColorSpace;
+scene.background = environmentMap;
+
+// Real Time Environement
+
+const holyDonut = new THREE.Mesh(
+  new THREE.TorusGeometry(8, 0.4, 32, 32),
+  new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 5) }),
+);
+holyDonut.position.y = 3;
+scene.add(holyDonut);
+
+const cubeRenderTarget = new THREE.WebGLCubeRenderTarget(256, {
+  type: THREE.HalfFloatType,
 });
+const cubeCamera = new THREE.CubeCamera(0.1, 100, cubeRenderTarget);
+
+cubeCamera.layers.set(1);
+holyDonut.layers.enable(1);
+
+scene.environment = cubeRenderTarget.texture;
 
 /**
  * Torus Knot
@@ -74,7 +124,7 @@ const hdrMap = hdrLoader.load("/environmentMaps/0/2k.hdr", (environmentMap) => {
 const torusKnot = new THREE.Mesh(
   new THREE.TorusKnotGeometry(1, 0.4, 100, 16),
   new THREE.MeshStandardMaterial({
-    roughness: 0.3,
+    roughness: 0,
     metalness: 1,
     color: 0xaaaaaa,
   }),
@@ -152,6 +202,12 @@ const tick = () => {
 
   // Update controls
   controls.update();
+
+  // Holy Donut
+  if (holyDonut) {
+    holyDonut.rotation.x = Math.sin(elapsedTime * 2);
+    cubeCamera.update(renderer, scene);
+  }
 
   // Render
   renderer.render(scene, camera);
