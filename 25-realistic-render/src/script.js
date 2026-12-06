@@ -9,6 +9,7 @@ import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
  */
 const gltfLoader = new GLTFLoader();
 const hdrLoader = new HDRLoader();
+const textureLoader = new THREE.TextureLoader();
 
 /**
  * Base
@@ -50,10 +51,36 @@ hdrLoader.load("/environmentMaps/0/2k.hdr", (environmentMap) => {
 });
 
 /**
+ * Texture Loaders
+ **/
+
+const floorDiffuseTexture = textureLoader.load(
+  "/textures/wood_cabinet_worn_long/wood_cabinet_worn_long_diff_1k.jpg",
+);
+const floorNormalMapTexture = textureLoader.load(
+  "/textures/wood_cabinet_worn_long/wood_cabinet_worn_long_nor_gl_1k.png",
+);
+const floorARMTexture = textureLoader.load(
+  "/textures/wood_cabinet_worn_long/wood_cabinet_worn_long_arm_1k.jpg",
+);
+
+const wallDiffuseTexture = textureLoader.load(
+  "/textures/castle_brick_broken_06/castle_brick_broken_06_diff_1k.jpg",
+);
+const wallNormalMapTexture = textureLoader.load(
+  "/textures/castle_brick_broken_06/castle_brick_broken_06_nor_gl_1k.png",
+);
+const wallARMTexture = textureLoader.load(
+  "/textures/castle_brick_broken_06/castle_brick_broken_06_arm_1k.jpg",
+);
+
+floorDiffuseTexture.colorSpace = THREE.SRGBColorSpace;
+wallDiffuseTexture.colorSpace = THREE.SRGBColorSpace;
+/**
  * Directional Light
  */
 const directionalLight = new THREE.DirectionalLight("white", 6);
-directionalLight.position.set(-10, 7, 0);
+directionalLight.position.set(-2, 3, 2);
 scene.add(directionalLight);
 
 const directionalLightFolder = gui.addFolder("Directional Light");
@@ -129,6 +156,20 @@ directionalLightFolder
   .step(0.001)
   .name("TargetZ");
 
+directionalLightFolder
+  .add(directionalLight.shadow, "bias")
+  .min(-0.05)
+  .max(0.05)
+  .step(0.001);
+directionalLightFolder
+  .add(directionalLight.shadow, "normalBias")
+  .min(-0.05)
+  .max(0.05)
+  .step(0.001);
+
+directionalLight.shadow.bias = -0.004;
+directionalLight.shadow.normalBias = 0.027;
+
 /**
  * Models
  */
@@ -139,6 +180,124 @@ gltfLoader.load("/models/FlightHelmet/glTF/FlightHelmet.gltf", (gltf) => {
 
   updateAllMaterials();
 });
+
+// Hamburger
+
+gltfLoader.load("/models/hamburger.glb", (gltf) => {
+  scene.add(gltf.scene);
+});
+
+// Wall
+
+const wall = new THREE.Mesh(
+  new THREE.PlaneGeometry(8, 8, 1, 1),
+  new THREE.MeshStandardMaterial({
+    map: wallDiffuseTexture,
+    normalMap: wallNormalMapTexture,
+    aoMap: wallARMTexture,
+    roughnessMap: wallARMTexture,
+    metalnessMap: wallARMTexture,
+  }),
+);
+wall.position.z = -1.9;
+wall.position.y = 4;
+scene.add(wall);
+
+const wallFolder = gui.addFolder("Wall");
+wallFolder
+  .add(wall.position, "x")
+  .min(-10)
+  .max(10)
+  .step(0.001)
+  .name("position x");
+wallFolder
+  .add(wall.position, "y")
+  .min(-10)
+  .max(10)
+  .step(0.001)
+  .name("position y");
+wallFolder
+  .add(wall.position, "z")
+  .min(-10)
+  .max(10)
+  .step(0.001)
+  .name("position z");
+
+wallFolder
+  .add(wall.rotation, "x")
+  .min(-10)
+  .max(10)
+  .step(0.001)
+  .name("rotation x");
+wallFolder
+  .add(wall.rotation, "y")
+  .min(-10)
+  .max(10)
+  .step(0.001)
+  .name("rotation y");
+wallFolder
+  .add(wall.rotation, "z")
+  .min(-10)
+  .max(10)
+  .step(0.001)
+  .name("rotation z");
+
+// Floor
+
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(8, 8, 1, 1),
+  new THREE.MeshStandardMaterial({
+    map: floorDiffuseTexture,
+    normalMap: floorNormalMapTexture,
+    aoMap: floorARMTexture,
+    roughnessMap: floorARMTexture,
+    metalnessMap: floorARMTexture,
+    roughness: 0.4,
+    metalness: 0.2,
+  }),
+);
+floor.rotation.x = -0.5 * Math.PI;
+floor.position.z = 2;
+scene.add(floor);
+
+const floorFolder = gui.addFolder("Floor");
+floorFolder
+  .add(floor.position, "x")
+  .min(-10)
+  .max(10)
+  .step(0.001)
+  .name("position x");
+floorFolder
+  .add(floor.position, "y")
+  .min(-10)
+  .max(10)
+  .step(0.001)
+  .name("position y");
+floorFolder
+  .add(floor.position, "z")
+  .min(-10)
+  .max(10)
+  .step(0.001)
+  .name("position z");
+
+floorFolder
+  .add(floor.rotation, "x")
+  .min(-10)
+  .max(10)
+  .step(0.001)
+  .name("rotation x");
+floorFolder
+  .add(floor.rotation, "y")
+  .min(-10)
+  .max(10)
+  .step(0.001)
+  .name("rotation y");
+floorFolder
+  .add(floor.rotation, "z")
+  .min(-10)
+  .max(10)
+  .step(0.001)
+  .name("rotation z");
 
 /**
  * Sizes
