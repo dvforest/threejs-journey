@@ -172,18 +172,18 @@ void main()
     // float strength = 0.015 / distance(lightUv, vec2(0.5));
 
     // Pattern 31 - Star shape
-    // float intensity = 0.015;
-    // float scaleX = 0.1;
-    // float scaleY = 0.5;
-    // float starH = intensity / distance(vec2(
-    //     vUv.x * scaleX + (0.5 - 0.5 * scaleX),
-    //     vUv.y * scaleY + (0.5 - 0.5 * scaleY)
-    // ), vec2(0.5));
-    // float starV = intensity / distance(vec2(
-    //     vUv.x * scaleY + (0.5 - 0.5 * scaleY),
-    //     vUv.y * scaleX + (0.5 - 0.5 * scaleX)
-    // ), vec2(0.5));
-    // float strength = starH * starV;
+    float intensity = 0.015;
+    float scaleX = 0.1;
+    float scaleY = 0.5;
+    float starH = intensity / distance(vec2(
+         vUv.x * scaleX + (0.5 - 0.5 * scaleX),
+         vUv.y * scaleY + (0.5 - 0.5 * scaleY)
+     ), vec2(0.5));
+     float starV = intensity / distance(vec2(
+         vUv.x * scaleY + (0.5 - 0.5 * scaleY),
+         vUv.y * scaleX + (0.5 - 0.5 * scaleX)
+     ), vec2(0.5));
+     float strength = starH * starV;
 
     // Pattern 32 - Star shape rotated
     // float intensity = 0.015;
